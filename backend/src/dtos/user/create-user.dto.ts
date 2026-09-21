@@ -1,7 +1,7 @@
 export interface CreateUserDto {
   name?: string;
-  email?: string | null;
-  cpf: string;
+  email: string;
+  cpf?: string | null;
   password: string;
   phone?: string | null;
   avatarUrl?: string | null;

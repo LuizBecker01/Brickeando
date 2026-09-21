@@ -9,41 +9,11 @@ import { validatePassword } from "../utils/password-validator";
 import { createAppToken } from "../utils/jwt";
 const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
 
-const normalizeCpf = (cpf?: string) => (cpf ?? "").replace(/\D/g, "");
+const normalizeEmail = (email?: string | null) =>
+  (email ?? "").trim().toLowerCase();
 
-const isValidCpf = (cpf: string): boolean => {
-  const cleanCpf = normalizeCpf(cpf);
-
-  if (!/^\d{11}$/.test(cleanCpf)) {
-    return false;
-  }
-
-  if (/^(\d)\1{10}$/.test(cleanCpf)) {
-    return false;
-  }
-
-  let sum = 0;
-  for (let i = 0; i < 9; i += 1) {
-    sum += Number(cleanCpf.charAt(i)) * (10 - i);
-  }
-
-  let digit1 = 11 - (sum % 11);
-  digit1 = digit1 >= 10 ? 0 : digit1;
-
-  if (Number(cleanCpf.charAt(9)) !== digit1) {
-    return false;
-  }
-
-  sum = 0;
-  for (let i = 0; i < 10; i += 1) {
-    sum += Number(cleanCpf.charAt(i)) * (11 - i);
-  }
-
-  let digit2 = 11 - (sum % 11);
-  digit2 = digit2 >= 10 ? 0 : digit2;
-
-  return Number(cleanCpf.charAt(10)) === digit2;
-};
+const isValidEmail = (email: string): boolean =>
+  /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 
 const mapUser = (user: {
   id: string;
@@ -69,10 +39,10 @@ const mapUser = (user: {
 
 export const userService = {
   async register(payload: CreateUserDto) {
-    const cpf = normalizeCpf(payload.cpf);
+    const email = normalizeEmail(payload.email);
 
-    if (!cpf || !isValidCpf(cpf)) {
-      throw new AppError("CPF inválido.", HttpStatus.BAD_REQUEST);
+    if (!email || !isValidEmail(email)) {
+      throw new AppError("E-mail inválido.", HttpStatus.BAD_REQUEST);
     }
 
     const passwordValidation = validatePassword(payload.password ?? "");
@@ -86,10 +56,10 @@ export const userService = {
       );
     }
 
-    const existingUser = await userRepository.findByCpf(cpf);
+    const existingUser = await userRepository.findByEmail(email);
     if (existingUser) {
       throw new AppError(
-        "Já existe uma conta cadastrada com este CPF.",
+        "Já existe uma conta cadastrada com este e-mail.",
         HttpStatus.CONFLICT,
       );
     }
@@ -97,17 +67,16 @@ export const userService = {
     const passwordHash = await bcrypt.hash(payload.password, 12);
     const user = await userRepository.create({
       ...payload,
-      cpf,
-      name: payload.name?.trim() || cpf,
-      email: payload.email?.trim().toLowerCase() || null,
+      name: payload.name?.trim() || email,
+      email,
       passwordHash,
       provider: "LOCAL",
     });
 
     const token = createAppToken(
       user.id,
-      user.email ?? user.cpf,
-      user.name ?? user.cpf,
+      user.email ?? "",
+      user.name ?? user.email ?? "Usuário",
     );
 
     return {
@@ -117,10 +86,10 @@ export const userService = {
   },
 
   async login(payload: LoginUserDto) {
-    const cpf = normalizeCpf(payload.cpf ?? payload.email);
+    const email = normalizeEmail(payload.email);
 
-    if (!cpf || !isValidCpf(cpf)) {
-      throw new AppError("CPF inválido.", HttpStatus.BAD_REQUEST);
+    if (!email || !isValidEmail(email)) {
+      throw new AppError("E-mail inválido.", HttpStatus.BAD_REQUEST);
     }
 
     if (!payload.password || payload.password.length < 4) {
@@ -130,10 +99,10 @@ export const userService = {
       );
     }
 
-    const user = await userRepository.findByCpf(cpf);
+    const user = await userRepository.findByEmail(email);
     if (!user) {
       throw new AppError(
-        "CPF ou senha inválidos.",
+        "E-mail ou senha inválidos.",
         HttpStatus.UNPROCESSABLE_ENTITY,
       );
     }
@@ -151,15 +120,15 @@ export const userService = {
     );
     if (!isPasswordValid) {
       throw new AppError(
-        "CPF ou senha inválidos.",
+        "E-mail ou senha inválidos.",
         HttpStatus.UNPROCESSABLE_ENTITY,
       );
     }
 
     const token = createAppToken(
       user.id,
-      user.email ?? user.cpf,
-      user.name ?? user.cpf,
+      user.email ?? "",
+      user.name ?? user.email ?? "Usuário",
     );
 
     return {
@@ -208,8 +177,8 @@ export const userService = {
 
       const token = createAppToken(
         user.id,
-        user.email ?? user.cpf,
-        user.name ?? user.cpf,
+        user.email ?? "",
+        user.name ?? user.email ?? "Usuário",
       );
 
       return {

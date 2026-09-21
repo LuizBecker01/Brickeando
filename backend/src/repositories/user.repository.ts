@@ -34,12 +34,18 @@ export const userRepository = {
     });
   },
 
-  async create(data: CreateUserDto & { passwordHash?: string | null; provider?: "LOCAL" | "GOOGLE"; providerId?: string | null }) {
+  async create(
+    data: CreateUserDto & {
+      passwordHash?: string | null;
+      provider?: "LOCAL" | "GOOGLE";
+      providerId?: string | null;
+    },
+  ) {
     return prisma.user.create({
       data: {
         name: data.name?.trim() || null,
         email: data.email?.trim().toLowerCase() || null,
-        cpf: data.cpf,
+        cpf: data.cpf ?? null,
         passwordHash: data.passwordHash ?? null,
         provider: data.provider ?? "LOCAL",
         providerId: data.providerId ?? null,
@@ -61,7 +67,15 @@ export const userRepository = {
     });
   },
 
-  async updateProvider(id: string, data: { provider: "LOCAL" | "GOOGLE"; providerId?: string | null; avatarUrl?: string | null; name?: string }) {
+  async updateProvider(
+    id: string,
+    data: {
+      provider: "LOCAL" | "GOOGLE";
+      providerId?: string | null;
+      avatarUrl?: string | null;
+      name?: string;
+    },
+  ) {
     return prisma.user.update({
       where: { id },
       data: {
@@ -84,7 +98,12 @@ export const userRepository = {
     });
   },
 
-  async upsertGoogleUser(data: { email: string; name: string; avatarUrl?: string | null; providerId: string }) {
+  async upsertGoogleUser(data: {
+    email: string;
+    name: string;
+    avatarUrl?: string | null;
+    providerId: string;
+  }) {
     return prisma.user.upsert({
       where: { email: data.email },
       create: {

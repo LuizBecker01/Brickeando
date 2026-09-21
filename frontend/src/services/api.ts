@@ -165,7 +165,7 @@ export const api = {
   },
 
   async registerLocal(payload: {
-    cpf: string;
+    email: string;
     password: string;
     name?: string;
   }): Promise<AuthSessionResponse> {
@@ -183,7 +183,7 @@ export const api = {
   },
 
   async loginLocal(payload: {
-    cpf: string;
+    email: string;
     password: string;
   }): Promise<AuthSessionResponse> {
     try {

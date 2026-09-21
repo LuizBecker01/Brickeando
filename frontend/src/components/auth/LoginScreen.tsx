@@ -9,8 +9,6 @@ interface LoginScreenProps {
   authError?: string | null;
 }
 
-const cleanCpf = (value: string) => value.replace(/\D/g, "").slice(0, 11);
-
 const passwordRequirements = [
   {
     label: "Pelo menos 8 caracteres",
@@ -33,17 +31,17 @@ const passwordRequirements = [
 
 export function LoginScreen({ onLogin, authError }: LoginScreenProps) {
   const [mode, setMode] = useState<"login" | "register">("login");
-  const [cpf, setCpf] = useState("");
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const submit = async () => {
-    const plainCpf = cleanCpf(cpf);
+    const normalizedEmail = email.trim().toLowerCase();
 
-    if (plainCpf.length !== 11) {
-      setError("Digite um CPF válido com 11 números.");
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+      setError("Digite um e-mail válido.");
       return;
     }
 
@@ -53,9 +51,9 @@ export function LoginScreen({ onLogin, authError }: LoginScreenProps) {
     try {
       const data =
         mode === "login"
-          ? await api.loginLocal({ cpf: plainCpf, password })
+          ? await api.loginLocal({ email: normalizedEmail, password })
           : await api.registerLocal({
-              cpf: plainCpf,
+              email: normalizedEmail,
               password,
               name: name.trim() || undefined,
             });
@@ -118,12 +116,13 @@ export function LoginScreen({ onLogin, authError }: LoginScreenProps) {
           ) : null}
 
           <label className="form-field">
-            <span>CPF</span>
+            <span>E-mail</span>
             <input
-              value={cpf}
-              onChange={(event) => setCpf(cleanCpf(event.target.value))}
-              inputMode="numeric"
-              placeholder="Somente números"
+              type="email"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              autoComplete="email"
+              placeholder="voce@exemplo.com"
             />
           </label>
 
