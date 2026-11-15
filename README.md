@@ -24,6 +24,22 @@ VITE_GOOGLE_MAPS_API_KEY="sua-chave-do-Google-Maps"
 
 Essa chave deve ter a Maps JavaScript API habilitada no Google Cloud. Sem ela, cadastro, categorias e os demais filtros continuam funcionando, mas o mapa não será exibido.
 
+Para ativar a recuperação de senha, configure no `backend/.env` as credenciais
+SMTP e a URL pública do frontend:
+
+```env
+FRONTEND_URL="http://localhost:5173"
+SMTP_HOST="smtp.exemplo.com"
+SMTP_PORT="587"
+SMTP_SECURE="false"
+SMTP_USER="usuario@example.com"
+SMTP_PASS="senha-ou-chave-do-provedor"
+SMTP_FROM="Brickeando <usuario@example.com>"
+```
+
+Em produção, use as credenciais SMTP do provedor de e-mail e a URL pública do
+frontend em `FRONTEND_URL`.
+
 ## Instalação e execução
 
 No primeiro terminal:
@@ -73,6 +89,7 @@ O backend deve ser publicado como Web Service, e não como função serverless, 
 
 - Senha com 8+ caracteres, maiúscula, minúscula, número e caractere especial.
 - Senhas protegidas com bcrypt e tokens JWT válidos por 1 dia.
+- Recuperação de senha por token de uso único, válido por 1 hora e enviado por e-mail.
 - Criar, editar e excluir produtos exige autenticação.
 - Editar e excluir exige ser o proprietário do produto.
 
@@ -82,6 +99,7 @@ O backend deve ser publicado como Web Service, e não como função serverless, 
 | --------- | ----------------------------------------- | ------------------ |
 | GET       | `/api/products` e `/api/products/:id`     | Pública            |
 | POST      | `/api/users/register`, `/api/users/login` | Pública            |
+| POST      | `/api/users/forgot-password`, `/api/users/reset-password` | Pública            |
 | POST      | `/api/users/google`                       | Pública            |
 | GET       | `/api/users/me`                           | JWT                |
 | POST      | `/api/products`                           | JWT                |

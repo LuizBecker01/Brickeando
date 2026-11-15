@@ -20,6 +20,37 @@ export const userController = {
     }
   },
 
+  async requestPasswordReset(
+    req: Request,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> {
+    try {
+      const { email } = req.body as { email?: string };
+      const result = await userService.requestPasswordReset(email ?? "");
+      res.status(200).json(result);
+    } catch (error) {
+      next(error);
+    }
+  },
+
+  async resetPassword(
+    req: Request,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> {
+    try {
+      const { token, password } = req.body as {
+        token?: string;
+        password?: string;
+      };
+      const result = await userService.resetPassword(token ?? "", password ?? "");
+      res.status(200).json(result);
+    } catch (error) {
+      next(error);
+    }
+  },
+
   async googleLogin(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
       const { credential } = req.body as { credential?: string };

@@ -1,3 +1,4 @@
+import { GoogleMap, MarkerF, useJsApiLoader } from "@react-google-maps/api";
 import { useEffect, useState } from "react";
 import { ChatWindow } from "../components/chat/ChatWindow";
 import type { Product } from "../types/product";
@@ -14,6 +15,10 @@ const formatStatus = (status: Product["status"]) => {
 
   return labels[status] ?? status;
 };
+
+const mapsApiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY as
+  | string
+  | undefined;
 
 interface ProductDetailPageProps {
   productId: string;
@@ -32,6 +37,10 @@ export function ProductDetailPage({
   const [isLoading, setIsLoading] = useState(true);
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
   const [isOwnerMenuOpen, setIsOwnerMenuOpen] = useState(false);
+  const { isLoaded: isMapsLoaded } = useJsApiLoader({
+    id: "brickeando-google-maps",
+    googleMapsApiKey: mapsApiKey ?? "",
+  });
 
   useEffect(() => {
     const loadProduct = async () => {
@@ -70,6 +79,10 @@ export function ProductDetailPage({
       ? [product.imageUrl]
       : [];
   const mainImage = selectedImage ?? productImages[0];
+  const locationCoordinates =
+    typeof product.latitude === "number" && typeof product.longitude === "number"
+      ? { lat: product.latitude, lng: product.longitude }
+      : null;
 
   return (
     <div>
@@ -115,10 +128,35 @@ export function ProductDetailPage({
           <p>
             <strong>Vendedor:</strong> {product.seller.name}
           </p>
-          <p>
-            <strong>Localização:</strong>{" "}
-            {product.locationName ?? "Não informada"}
-          </p>
+          <div className="detail-location">
+            <div className="detail-location-heading">
+              <div>
+                <strong>Localização</strong>
+                <span>{product.locationName ?? "Não informada"}</span>
+              </div>
+              {locationCoordinates ? (
+                <a
+                  href={`https://www.google.com/maps/search/?api=1&query=${locationCoordinates.lat},${locationCoordinates.lng}`}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Abrir no mapa
+                </a>
+              ) : null}
+            </div>
+            {isMapsLoaded && mapsApiKey && locationCoordinates ? (
+              <GoogleMap
+                mapContainerClassName="detail-location-map"
+                center={locationCoordinates}
+                zoom={13}
+                options={{ disableDefaultUI: true, zoomControl: true }}
+              >
+                <MarkerF
+                  position={locationCoordinates}
+                />
+              </GoogleMap>
+            ) : null}
+          </div>
           <p>
             <strong>Condição:</strong> {product.condition.replace("_", " ")}
           </p>

@@ -1,4 +1,5 @@
 import bcrypt from "bcryptjs";
+import crypto from "node:crypto";
 import { OAuth2Client } from "google-auth-library";
 import { CreateUserDto } from "../dtos/user/create-user.dto";
 import { LoginUserDto } from "../dtos/user/login-user.dto";
@@ -7,6 +8,7 @@ import { HttpStatus } from "../errors/http-status";
 import { userRepository } from "../repositories/user.repository";
 import { validatePassword } from "../utils/password-validator";
 import { createAppToken } from "../utils/jwt";
+import { sendPasswordResetEmail } from "../utils/password-reset-email";
 const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
 
 const normalizeEmail = (email?: string | null) =>
@@ -38,6 +40,61 @@ const mapUser = (user: {
 });
 
 export const userService = {
+  async requestPasswordReset(rawEmail: string) {
+    const email = normalizeEmail(rawEmail);
+
+    if (!email || !isValidEmail(email)) {
+      throw new AppError("E-mail inválido.", HttpStatus.BAD_REQUEST);
+    }
+
+    const user = await userRepository.findByEmail(email);
+    if (user) {
+      const token = crypto.randomBytes(32).toString("hex");
+      const tokenHash = crypto.createHash("sha256").update(token).digest("hex");
+      const expiresAt = new Date(Date.now() + 60 * 60 * 1000);
+      const frontendUrl = process.env.FRONTEND_URL ?? "http://localhost:5173";
+
+      await userRepository.savePasswordResetToken(user.id, tokenHash, expiresAt);
+      await sendPasswordResetEmail(
+        email,
+        `${frontendUrl}/?reset=${encodeURIComponent(token)}`,
+      );
+    }
+
+    return {
+      message: "Se existir uma conta com este e-mail, enviaremos as instruções de recuperação.",
+    };
+  },
+
+  async resetPassword(rawToken: string, password: string) {
+    if (!rawToken) {
+      throw new AppError("Link de recuperação inválido.", HttpStatus.BAD_REQUEST);
+    }
+
+    const passwordValidation = validatePassword(password ?? "");
+    if (!passwordValidation.isValid) {
+      throw new AppError(
+        "A senha não atende aos critérios de segurança.",
+        HttpStatus.BAD_REQUEST,
+        { errors: passwordValidation.errors },
+      );
+    }
+
+    const tokenHash = crypto.createHash("sha256").update(rawToken).digest("hex");
+    const user = await userRepository.findByPasswordResetToken(tokenHash);
+    if (!user) {
+      throw new AppError(
+        "O link de recuperação é inválido ou expirou.",
+        HttpStatus.UNPROCESSABLE_ENTITY,
+      );
+    }
+
+    const passwordHash = await bcrypt.hash(password, 12);
+    await userRepository.updatePassword(user.id, passwordHash);
+
+    return { message: "Senha redefinida com sucesso. Você já pode entrar." };
+  },
+
   async register(payload: CreateUserDto) {
     const email = normalizeEmail(payload.email);
 

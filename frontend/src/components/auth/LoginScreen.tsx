@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { api } from "../../services/api";
+import { PasswordRecovery } from "./PasswordRecovery";
 
 interface LoginScreenProps {
   onLogin: (session: {
@@ -30,12 +31,27 @@ const passwordRequirements = [
 ];
 
 export function LoginScreen({ onLogin, authError }: LoginScreenProps) {
+  const resetToken = new URLSearchParams(window.location.search).get("reset");
+  const [isRecoveryOpen, setIsRecoveryOpen] = useState(Boolean(resetToken));
   const [mode, setMode] = useState<"login" | "register">("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [isPasswordVisible, setIsPasswordVisible] = useState(false);
   const [name, setName] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  if (isRecoveryOpen) {
+    return (
+      <PasswordRecovery
+        token={resetToken ?? undefined}
+        onBack={() => {
+          window.history.replaceState({}, "", window.location.pathname);
+          setIsRecoveryOpen(false);
+        }}
+      />
+    );
+  }
 
   const submit = async () => {
     const normalizedEmail = email.trim().toLowerCase();
@@ -128,17 +144,31 @@ export function LoginScreen({ onLogin, authError }: LoginScreenProps) {
 
           <label className="form-field">
             <span>Senha</span>
-            <input
-              type="password"
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              minLength={mode === "register" ? 8 : undefined}
-              placeholder={
-                mode === "register"
-                  ? "Mínimo 8, maiúscula e especial"
-                  : "Digite sua senha"
-              }
-            />
+            <div className="password-input-wrap">
+              <input
+                type={isPasswordVisible ? "text" : "password"}
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                minLength={mode === "register" ? 8 : undefined}
+                autoComplete={mode === "register" ? "new-password" : "current-password"}
+                placeholder={
+                  mode === "register"
+                    ? "Mínimo 8, maiúscula e especial"
+                    : "Digite sua senha"
+                }
+              />
+              <button
+                type="button"
+                className="password-visibility-button"
+                aria-label={
+                  isPasswordVisible ? "Ocultar senha" : "Mostrar senha"
+                }
+                aria-pressed={isPasswordVisible}
+                onClick={() => setIsPasswordVisible((current) => !current)}
+              >
+                <span className="password-eye" aria-hidden="true" />
+              </button>
+            </div>
             {mode === "register" ? (
               <ul
                 className="password-requirements"
@@ -160,6 +190,16 @@ export function LoginScreen({ onLogin, authError }: LoginScreenProps) {
               </ul>
             ) : null}
           </label>
+
+          {mode === "login" ? (
+            <button
+              type="button"
+              className="auth-forgot-link"
+              onClick={() => setIsRecoveryOpen(true)}
+            >
+              Esqueci minha senha
+            </button>
+          ) : null}
 
           <button
             type="button"

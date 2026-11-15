@@ -36,6 +36,8 @@ model User {
   email              String?         @unique
   cpf                String?         @unique
   passwordHash       String?
+  passwordResetTokenHash String?      @unique
+  passwordResetExpiresAt DateTime?
   provider           AuthProvider    @default(LOCAL)
   providerId         String?
   phone              String?

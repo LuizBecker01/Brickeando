@@ -373,6 +373,38 @@ select:focus-visible {
   margin-top: 12px;
 }
 
+.listing-location-field {
+  grid-column: 1 / -1;
+}
+
+.listing-location-field > .pac-container,
+.listing-location-field .pac-container {
+  z-index: 40;
+}
+
+.listing-location-field input {
+  width: 100%;
+  min-height: 44px;
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.field-help {
+  margin: -2px 0 2px;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.listing-location-map {
+  width: 100%;
+  height: 240px;
+  margin-top: 4px;
+  border-radius: 6px;
+}
+
 .location-modal-actions {
   display: flex;
   justify-content: flex-end;
@@ -964,6 +996,46 @@ select:focus-visible {
   color: var(--muted);
 }
 
+.detail-location {
+  display: grid;
+  gap: 10px;
+  margin: 6px 0;
+  padding: 12px;
+  background: var(--soft);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+}
+
+.detail-location-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.detail-location-heading > div {
+  display: grid;
+  gap: 2px;
+}
+
+.detail-location-heading span {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.detail-location-heading a {
+  color: var(--brand-dark);
+  font-size: 0.85rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.detail-location-map {
+  width: 100%;
+  height: 190px;
+  border-radius: 5px;
+}
+
 .chat-panel {
   margin-top: 20px;
 }
@@ -1057,8 +1129,90 @@ select:focus-visible {
   gap: clamp(9px, 1.5vh, 14px);
 }
 
+.auth-forgot-link,
+.auth-back-link {
+  width: fit-content;
+  min-height: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--brand-dark);
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.auth-forgot-link:hover,
+.auth-back-link:hover {
+  text-decoration: underline;
+}
+
+.auth-success {
+  margin: 14px 0 0;
+  color: var(--brand-dark);
+  font-size: 0.9rem;
+}
+
+.auth-back-link {
+  margin-top: 16px;
+}
+
 .auth-form input {
   min-height: 44px;
+}
+
+.password-input-wrap {
+  position: relative;
+}
+
+.password-input-wrap input {
+  width: 100%;
+  padding-right: 48px;
+}
+
+.password-visibility-button {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  display: grid;
+  width: 36px;
+  height: 36px;
+  min-height: 36px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  transform: translateY(-50%);
+}
+
+.password-visibility-button:hover {
+  background: var(--soft);
+  color: var(--brand-dark);
+}
+
+.password-eye {
+  position: relative;
+  display: block;
+  width: 18px;
+  height: 12px;
+  border: 2px solid currentColor;
+  border-radius: 75% 15%;
+  transform: rotate(45deg);
+}
+
+.password-eye::after {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: currentColor;
+  content: "";
+  transform: translate(-50%, -50%);
 }
 
 .password-requirements {

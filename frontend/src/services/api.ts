@@ -199,6 +199,37 @@ export const api = {
     }
   },
 
+  async requestPasswordReset(email: string): Promise<{ message: string }> {
+    try {
+      const { data } = await apiClient.post<{ message: string }>(
+        "/users/forgot-password",
+        { email },
+      );
+      return data;
+    } catch (error) {
+      throw new Error(
+        getErrorMessage(error, "Não foi possível solicitar a recuperação."),
+      );
+    }
+  },
+
+  async resetPassword(
+    token: string,
+    password: string,
+  ): Promise<{ message: string }> {
+    try {
+      const { data } = await apiClient.post<{ message: string }>(
+        "/users/reset-password",
+        { token, password },
+      );
+      return data;
+    } catch (error) {
+      throw new Error(
+        getErrorMessage(error, "Não foi possível redefinir a senha."),
+      );
+    }
+  },
+
   async googleLogin(credential: string): Promise<AuthSessionResponse> {
     const { data } = await apiClient.post<AuthSessionResponse>(
       "/users/google",

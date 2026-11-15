@@ -289,6 +289,8 @@ export function ProductFilters({
                         setDraftLocation((current) => ({
                           ...current,
                           locationName: event.target.value,
+                          latitude: undefined,
+                          longitude: undefined,
                         }))
                       }
                       placeholder="Novo Hamburgo"

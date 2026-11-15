@@ -1,8 +1,15 @@
-import { ChangeEvent, FormEvent, useEffect, useState } from "react";
-import { useJsApiLoader } from "@react-google-maps/api";
+import { ChangeEvent, FormEvent, useEffect, useRef, useState } from "react";
+import {
+  Autocomplete,
+  GoogleMap,
+  MarkerF,
+  useJsApiLoader,
+} from "@react-google-maps/api";
 import type { Product, ProductFormData } from "../../types/product";
 import { api } from "../../services/api";
 import { normalizeProduct } from "../../utils/product";
+
+const mapCenter = { lat: -14.235, lng: -51.9253 };
 
 const getInitialForm = (product?: Product | null): ProductFormData => ({
   title: product?.title ?? "",
@@ -79,6 +86,7 @@ export function ProductForm({
   const [selectedPreview, setSelectedPreview] = useState<string | null>(
     () => initialProduct?.images?.[0] ?? initialProduct?.imageUrl ?? null,
   );
+  const autocompleteRef = useRef<google.maps.places.Autocomplete | null>(null);
   const { isLoaded: isMapsLoaded } = useJsApiLoader({
     id: "brickeando-google-maps",
     googleMapsApiKey: mapsApiKey ?? "",
@@ -295,6 +303,87 @@ export function ProductForm({
               ))}
             </select>
           </label>
+
+          <div className="form-field listing-location-field">
+            <span>Localização do anúncio</span>
+            <p className="field-help">
+              Informe uma área aproximada. O endereço exato não é exibido para
+              outros usuários.
+            </p>
+            {isMapsLoaded && mapsApiKey ? (
+              <Autocomplete
+                onLoad={(autocomplete) => {
+                  autocompleteRef.current = autocomplete;
+                }}
+                onPlaceChanged={() => {
+                  const place = autocompleteRef.current?.getPlace();
+                  const position = place?.geometry?.location?.toJSON();
+                  if (position) {
+                    setForm((current) => ({
+                      ...current,
+                      locationName:
+                        place?.formatted_address ??
+                        place?.name ??
+                        "Localização selecionada",
+                      latitude: position.lat,
+                      longitude: position.lng,
+                    }));
+                  }
+                }}
+              >
+                <input
+                  value={form.locationName}
+                  onChange={(event) =>
+                    setForm({
+                      ...form,
+                      locationName: event.target.value,
+                      latitude: null,
+                      longitude: null,
+                    })
+                  }
+                  placeholder="Pesquise por cidade, bairro ou CEP"
+                />
+              </Autocomplete>
+            ) : (
+              <input
+                value={form.locationName}
+                onChange={(event) =>
+                  setForm({ ...form, locationName: event.target.value })
+                }
+                placeholder="Ex: Novo Hamburgo, RS"
+              />
+            )}
+            {isMapsLoaded && mapsApiKey ? (
+              <GoogleMap
+                mapContainerClassName="listing-location-map"
+                center={
+                  form.latitude !== null && form.longitude !== null
+                    ? { lat: form.latitude, lng: form.longitude }
+                    : mapCenter
+                }
+                zoom={
+                  form.latitude !== null && form.longitude !== null ? 13 : 3
+                }
+                onClick={(event) => {
+                  const position = event.latLng?.toJSON();
+                  if (position) {
+                    setForm((current) => ({
+                      ...current,
+                      locationName: "Localização selecionada",
+                      latitude: position.lat,
+                      longitude: position.lng,
+                    }));
+                  }
+                }}
+              >
+                {form.latitude !== null && form.longitude !== null ? (
+                  <MarkerF
+                    position={{ lat: form.latitude, lng: form.longitude }}
+                  />
+                ) : null}
+              </GoogleMap>
+            ) : null}
+          </div>
 
           <label className="form-field" style={{ gridColumn: "1 / -1" }}>
             <span>Fotos · {imagePreviews.length}/5</span>
