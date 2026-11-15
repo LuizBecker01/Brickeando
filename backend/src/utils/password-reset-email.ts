@@ -18,7 +18,10 @@ const getTransporter = () => {
   });
 };
 
-export const sendPasswordResetEmail = async (email: string, resetUrl: string) => {
+export const sendPasswordResetEmail = async (
+  email: string,
+  resetUrl: string,
+) => {
   const from = process.env.SMTP_FROM ?? process.env.SMTP_USER;
 
   if (!from) {

@@ -157,9 +157,7 @@ export function ProductForm({
       return;
     }
 
-    Promise.all(
-      files.map(readOptimizedImage),
-    )
+    Promise.all(files.map(readOptimizedImage))
       .then((previews) => {
         const nextPreviews = [...imagePreviews, ...previews].slice(0, 5);
         setImagePreviews(nextPreviews);

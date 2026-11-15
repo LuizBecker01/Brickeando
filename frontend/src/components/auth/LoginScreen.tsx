@@ -150,7 +150,9 @@ export function LoginScreen({ onLogin, authError }: LoginScreenProps) {
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
                 minLength={mode === "register" ? 8 : undefined}
-                autoComplete={mode === "register" ? "new-password" : "current-password"}
+                autoComplete={
+                  mode === "register" ? "new-password" : "current-password"
+                }
                 placeholder={
                   mode === "register"
                     ? "Mínimo 8, maiúscula e especial"

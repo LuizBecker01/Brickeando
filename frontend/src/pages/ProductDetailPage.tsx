@@ -80,7 +80,8 @@ export function ProductDetailPage({
       : [];
   const mainImage = selectedImage ?? productImages[0];
   const locationCoordinates =
-    typeof product.latitude === "number" && typeof product.longitude === "number"
+    typeof product.latitude === "number" &&
+    typeof product.longitude === "number"
       ? { lat: product.latitude, lng: product.longitude }
       : null;
 
@@ -151,9 +152,7 @@ export function ProductDetailPage({
                 zoom={13}
                 options={{ disableDefaultUI: true, zoomControl: true }}
               >
-                <MarkerF
-                  position={locationCoordinates}
-                />
+                <MarkerF position={locationCoordinates} />
               </GoogleMap>
             ) : null}
           </div>

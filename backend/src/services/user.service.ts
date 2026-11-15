@@ -54,7 +54,11 @@ export const userService = {
       const expiresAt = new Date(Date.now() + 60 * 60 * 1000);
       const frontendUrl = process.env.FRONTEND_URL ?? "http://localhost:5173";
 
-      await userRepository.savePasswordResetToken(user.id, tokenHash, expiresAt);
+      await userRepository.savePasswordResetToken(
+        user.id,
+        tokenHash,
+        expiresAt,
+      );
       await sendPasswordResetEmail(
         email,
         `${frontendUrl}/?reset=${encodeURIComponent(token)}`,
@@ -62,13 +66,17 @@ export const userService = {
     }
 
     return {
-      message: "Se existir uma conta com este e-mail, enviaremos as instruções de recuperação.",
+      message:
+        "Se existir uma conta com este e-mail, enviaremos as instruções de recuperação.",
     };
   },
 
   async resetPassword(rawToken: string, password: string) {
     if (!rawToken) {
-      throw new AppError("Link de recuperação inválido.", HttpStatus.BAD_REQUEST);
+      throw new AppError(
+        "Link de recuperação inválido.",
+        HttpStatus.BAD_REQUEST,
+      );
     }
 
     const passwordValidation = validatePassword(password ?? "");
@@ -80,7 +88,10 @@ export const userService = {
       );
     }
 
-    const tokenHash = crypto.createHash("sha256").update(rawToken).digest("hex");
+    const tokenHash = crypto
+      .createHash("sha256")
+      .update(rawToken)
+      .digest("hex");
     const user = await userRepository.findByPasswordResetToken(tokenHash);
     if (!user) {
       throw new AppError(

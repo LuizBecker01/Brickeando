@@ -95,13 +95,13 @@ O backend deve ser publicado como Web Service, e não como função serverless, 
 
 ## Rotas principais
 
-| Método    | Rota                                      | Proteção           |
-| --------- | ----------------------------------------- | ------------------ |
-| GET       | `/api/products` e `/api/products/:id`     | Pública            |
-| POST      | `/api/users/register`, `/api/users/login` | Pública            |
+| Método    | Rota                                                      | Proteção           |
+| --------- | --------------------------------------------------------- | ------------------ |
+| GET       | `/api/products` e `/api/products/:id`                     | Pública            |
+| POST      | `/api/users/register`, `/api/users/login`                 | Pública            |
 | POST      | `/api/users/forgot-password`, `/api/users/reset-password` | Pública            |
-| POST      | `/api/users/google`                       | Pública            |
-| GET       | `/api/users/me`                           | JWT                |
-| POST      | `/api/products`                           | JWT                |
-| PUT/PATCH | `/api/products/:id`                       | JWT + proprietário |
-| DELETE    | `/api/products/:id`                       | JWT + proprietário |
+| POST      | `/api/users/google`                                       | Pública            |
+| GET       | `/api/users/me`                                           | JWT                |
+| POST      | `/api/products`                                           | JWT                |
+| PUT/PATCH | `/api/products/:id`                                       | JWT + proprietário |
+| DELETE    | `/api/products/:id`                                       | JWT + proprietário |

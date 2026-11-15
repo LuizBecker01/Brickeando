@@ -2,7 +2,11 @@ import { NextFunction, Request, Response } from "express";
 import { userService } from "../services/user.service";
 
 export const userController = {
-  async register(req: Request, res: Response, next: NextFunction): Promise<void> {
+  async register(
+    req: Request,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> {
     try {
       const user = await userService.register(req.body);
       res.status(201).json(user);
@@ -44,14 +48,21 @@ export const userController = {
         token?: string;
         password?: string;
       };
-      const result = await userService.resetPassword(token ?? "", password ?? "");
+      const result = await userService.resetPassword(
+        token ?? "",
+        password ?? "",
+      );
       res.status(200).json(result);
     } catch (error) {
       next(error);
     }
   },
 
-  async googleLogin(req: Request, res: Response, next: NextFunction): Promise<void> {
+  async googleLogin(
+    req: Request,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> {
     try {
       const { credential } = req.body as { credential?: string };
       const result = await userService.loginWithGoogle(credential ?? "");
@@ -61,7 +72,11 @@ export const userController = {
     }
   },
 
-  async profile(req: Request, res: Response, next: NextFunction): Promise<void> {
+  async profile(
+    req: Request,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> {
     try {
       const userId = req.user?.id;
 
