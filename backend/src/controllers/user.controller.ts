@@ -91,4 +91,45 @@ export const userController = {
       next(error);
     }
   },
+
+  async search(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const users = await userService.searchUsers(String(req.query.search ?? ""));
+      res.status(200).json(users);
+    } catch (error) {
+      next(error);
+    }
+  },
+
+  async publicProfile(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const profile = await userService.getPublicProfile(req.params.id, req.user?.id);
+      res.status(200).json(profile);
+    } catch (error) {
+      next(error);
+    }
+  },
+
+  async rate(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const value = Number((req.body as { value?: unknown }).value);
+      const profile = await userService.rateUser(req.params.id, req.user?.id ?? "", value);
+      res.status(200).json(profile);
+    } catch (error) {
+      next(error);
+    }
+  },
+
+  async updateProfile(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      if (!req.user?.id) {
+        res.status(401).json({ message: "Usuário não autenticado." });
+        return;
+      }
+      const profile = await userService.updateOwnProfile(req.user.id, req.body);
+      res.status(200).json(profile);
+    } catch (error) {
+      next(error);
+    }
+  },
 };

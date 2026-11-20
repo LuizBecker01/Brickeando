@@ -25,6 +25,7 @@ interface ProductDetailPageProps {
   currentUserId?: string;
   onEdit?: (product: Product) => void;
   onDelete?: (productId: string) => void;
+  onViewSeller?: (sellerId: string) => void;
 }
 
 export function ProductDetailPage({
@@ -32,6 +33,7 @@ export function ProductDetailPage({
   currentUserId,
   onEdit,
   onDelete,
+  onViewSeller,
 }: ProductDetailPageProps) {
   const [product, setProduct] = useState<Product | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -85,10 +87,22 @@ export function ProductDetailPage({
       ? { lat: product.latitude, lng: product.longitude }
       : null;
 
+  const markAsSold = async () => {
+    if (!product) return;
+    try {
+      const updated = await api.updateProduct(product.id, { status: "VENDIDO" });
+      setProduct(normalizeProduct(updated));
+      setIsOwnerMenuOpen(false);
+    } catch {
+      // O feedback visual usa o estado atual quando a API não confirma a alteração.
+    }
+  };
+
   return (
     <div>
       <div className="detail-layout">
         <div className="detail-gallery">
+          {product.status === "VENDIDO" ? <div className="sold-overlay">VENDIDO</div> : null}
           <img
             src={mainImage ?? "https://placehold.co/600x400?text=Produto"}
             alt={product.title}
@@ -127,7 +141,14 @@ export function ProductDetailPage({
           <p className="detail-price">R$ {Number(product.price).toFixed(2)}</p>
           <p className="detail-description">{product.description}</p>
           <p>
-            <strong>Vendedor:</strong> {product.seller.name}
+            <strong>Vendedor:</strong>{" "}
+            <button
+              type="button"
+              className="seller-profile-link"
+              onClick={() => onViewSeller?.(product.seller.id)}
+            >
+              {product.seller.name}
+            </button>
           </p>
           <div className="detail-location">
             <div className="detail-location-heading">
@@ -188,10 +209,25 @@ export function ProductDetailPage({
                   >
                     Excluir anúncio
                   </button>
+                  <button
+                    type="button"
+                    className="owner-menu-sold"
+                    onClick={() => void markAsSold()}
+                  >
+                    Marcar como vendido
+                  </button>
                 </div>
               ) : null}
             </div>
-          ) : null}
+          ) : (
+            <button
+              type="button"
+              className="view-seller-button"
+              onClick={() => onViewSeller?.(product.seller.id)}
+            >
+              Ver perfil do vendedor
+            </button>
+          )}
         </aside>
       </div>
 

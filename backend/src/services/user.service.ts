@@ -274,4 +274,63 @@ export const userService = {
 
     return mapUser(user);
   },
+
+  async searchUsers(query: string) {
+    return userRepository.search(query ?? "");
+  },
+
+  async getPublicProfile(userId: string, viewerId?: string) {
+    const profile = await userRepository.getPublicProfile(userId);
+    if (!profile) {
+      throw new AppError("Usuário não encontrado.", HttpStatus.NOT_FOUND);
+    }
+
+    const average = profile.ratingsReceived.length
+      ? profile.ratingsReceived.reduce((sum, rating) => sum + rating.value, 0) /
+        profile.ratingsReceived.length
+      : 0;
+    const viewerRating = viewerId
+      ? profile.ratingsReceived.find((rating) => rating.raterId === viewerId)?.value ?? null
+      : null;
+
+    return {
+      id: profile.id,
+      name: profile.name ?? "Usuário",
+      email: profile.email,
+      avatarUrl: profile.avatarUrl,
+      bio: profile.bio,
+      phone: profile.phone,
+      createdAt: profile.createdAt,
+      soldProducts: profile.products,
+      rating: {
+        average: Number(average.toFixed(1)),
+        count: profile.ratingsReceived.length,
+        viewerRating,
+      },
+    };
+  },
+
+  async rateUser(ratedId: string, raterId: string, rawValue: number) {
+    if (!raterId) {
+      throw new AppError("Usuário não autenticado.", HttpStatus.UNAUTHORIZED);
+    }
+    if (ratedId === raterId) {
+      throw new AppError("Você não pode avaliar seu próprio perfil.", HttpStatus.BAD_REQUEST);
+    }
+    if (!Number.isInteger(rawValue) || rawValue < 1 || rawValue > 5) {
+      throw new AppError("A avaliação deve ser entre 1 e 5 estrelas.", HttpStatus.BAD_REQUEST);
+    }
+    if (!(await userRepository.findById(ratedId))) {
+      throw new AppError("Usuário não encontrado.", HttpStatus.NOT_FOUND);
+    }
+
+    await userRepository.upsertRating(ratedId, raterId, rawValue);
+    return this.getPublicProfile(ratedId, raterId);
+  },
+
+  async updateOwnProfile(userId: string, payload: { avatarUrl?: string | null; bio?: string | null }) {
+    const avatarUrl = payload.avatarUrl === null ? null : payload.avatarUrl?.trim() || undefined;
+    const bio = payload.bio === null ? null : payload.bio?.trim().slice(0, 500) || undefined;
+    return userRepository.updateProfile(userId, { avatarUrl, bio });
+  },
 };

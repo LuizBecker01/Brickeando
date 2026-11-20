@@ -167,4 +167,71 @@ export const userRepository = {
       },
     });
   },
+
+  async search(query: string) {
+    const term = query.trim();
+    if (!term) {
+      return prisma.user.findMany({
+        where: { name: { not: null } },
+        select: { id: true, name: true, email: true, avatarUrl: true, bio: true, createdAt: true },
+        orderBy: { name: "asc" },
+        take: 30,
+      });
+    }
+    return prisma.user.findMany({
+      where: {
+        OR: [
+          { name: { contains: term, mode: "insensitive" } },
+          { email: { contains: term, mode: "insensitive" } },
+        ],
+      },
+      select: { id: true, name: true, email: true, avatarUrl: true, bio: true, createdAt: true },
+      orderBy: { name: "asc" },
+      take: 30,
+    });
+  },
+
+  async getPublicProfile(id: string) {
+    const user = await prisma.user.findUnique({
+      where: { id },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        avatarUrl: true,
+        bio: true,
+        phone: true,
+        createdAt: true,
+        products: {
+          where: { status: "VENDIDO" },
+          select: { id: true, title: true, price: true, imageUrl: true, status: true, updatedAt: true },
+          orderBy: { updatedAt: "desc" },
+        },
+        ratingsReceived: {
+          select: { id: true, value: true, raterId: true, createdAt: true },
+        },
+      },
+    });
+    return user;
+  },
+
+  async upsertRating(ratedId: string, raterId: string, value: number) {
+    return prisma.userRating.upsert({
+      where: { ratedId_raterId: { ratedId, raterId } },
+      create: { ratedId, raterId, value },
+      update: { value },
+      select: { id: true, value: true, ratedId: true, raterId: true },
+    });
+  },
+
+  async updateProfile(id: string, data: { avatarUrl?: string | null; bio?: string | null }) {
+    return prisma.user.update({
+      where: { id },
+      data: {
+        ...(data.avatarUrl !== undefined ? { avatarUrl: data.avatarUrl } : {}),
+        ...(data.bio !== undefined ? { bio: data.bio } : {}),
+      },
+      select: { id: true, name: true, email: true, avatarUrl: true, bio: true, phone: true, createdAt: true },
+    });
+  },
 };

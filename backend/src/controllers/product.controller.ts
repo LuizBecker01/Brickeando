@@ -25,6 +25,8 @@ export const productController = {
         latitude: numberQuery(req.query.latitude),
         longitude: numberQuery(req.query.longitude),
         radiusKm: numberQuery(req.query.radiusKm),
+        search:
+          typeof req.query.search === "string" ? req.query.search : undefined,
       });
       res.status(200).json(products);
     } catch (error) {

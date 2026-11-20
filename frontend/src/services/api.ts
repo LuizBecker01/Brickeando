@@ -28,6 +28,7 @@ export interface ProductFilters {
   latitude?: number;
   longitude?: number;
   radiusKm?: number;
+  search?: string;
 }
 
 export interface AuthSessionResponse {
@@ -237,4 +238,86 @@ export const api = {
     );
     return data;
   },
+
+  async getUserProfile(userId: string): Promise<PublicUserProfile> {
+    const { data } = await apiClient.get<PublicUserProfile>(`/users/${userId}`);
+    return data;
+  },
+
+  async updateUserProfile(
+    userId: string,
+    payload: Partial<PublicUserProfile>,
+  ): Promise<PublicUserProfile> {
+    const { data } = await apiClient.put<PublicUserProfile>(
+      "/users/me",
+      payload,
+    );
+    return data;
+  },
+
+  async getPublicUser(userId: string): Promise<PublicUserProfile> {
+    const { data } = await apiClient.get<PublicUserProfile>(`/users/${userId}`);
+    return data;
+  },
+
+  async rateUser(userId: string, value: number): Promise<PublicUserProfile> {
+    const { data } = await apiClient.post<PublicUserProfile>(`/users/${userId}/rating`, { value });
+    return data;
+  },
+
+  async getConversations(userId: string): Promise<ChatConversation[]> {
+    const { data } = await apiClient.get<ChatConversation[]>(`/chat/conversations/${userId}`);
+    return data;
+  },
+
+  async createConversation(productId: string, sellerId: string): Promise<ChatConversation> {
+    const { data } = await apiClient.post<ChatConversation>("/chat/conversations", { productId, sellerId });
+    return data;
+  },
+
+  async getMessages(conversationId: string): Promise<ChatMessage[]> {
+    const { data } = await apiClient.get<ChatMessage[]>(`/chat/conversations/${conversationId}/messages`);
+    return data;
+  },
+
+  async sendMessage(conversationId: string, receiverId: string, content: string): Promise<ChatMessage> {
+    const { data } = await apiClient.post<ChatMessage>("/chat/messages", { conversationId, receiverId, content });
+    return data;
+  },
+
+  async searchUsers(search: string): Promise<Array<{ id: string; name: string; email?: string; avatarUrl?: string | null; bio?: string | null }>> {
+    const { data } = await apiClient.get<Array<{ id: string; name: string; email?: string; avatarUrl?: string | null; bio?: string | null }>>("/users/search", { params: { search } });
+    return data;
+  },
 };
+
+export interface PublicUserProfile {
+  id: string;
+  name: string;
+  email?: string;
+  avatarUrl?: string | null;
+  bio?: string | null;
+  phone?: string | null;
+  createdAt: string;
+  soldProducts: Array<{ id: string; title: string; price: number | string; imageUrl?: string | null; status: string; updatedAt: string }>;
+  rating: { average: number; count: number; viewerRating: number | null };
+}
+
+export interface ChatConversation {
+  id: string;
+  status: "OPEN" | "CLOSED";
+  buyerUnread: number;
+  sellerUnread: number;
+  product: ProductApiResponse;
+  buyer: { id: string; name: string; email?: string };
+  seller: { id: string; name: string; email?: string };
+  messages: Array<{ id: string; content: string; senderId: string; sender?: { id: string; name: string } }>;
+}
+
+export interface ChatMessage {
+  id: string;
+  content: string;
+  senderId: string;
+  receiverId: string;
+  sender?: { id: string; name: string };
+}

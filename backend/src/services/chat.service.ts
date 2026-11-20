@@ -1,6 +1,7 @@
 import { AppError } from "../errors/app-error";
 import { HttpStatus } from "../errors/http-status";
 import { chatRepository } from "../repositories/chat.repository";
+import { productRepository } from "../repositories/product.repository";
 import {
   CreateConversationDto,
   CreateMessageDto,
@@ -33,24 +34,42 @@ export const chatService = {
       );
     }
 
+    await chatRepository.markConversationRead(conversationId, userId);
     return chatRepository.findMessagesByConversationId(conversationId);
   },
 
   async createConversation(data: CreateConversationDto) {
-    if (!data.productId || !data.buyerId || !data.sellerId) {
+    if (!data.productId || !data.buyerId) {
       throw new AppError(
-        "Produto, comprador e vendedor são obrigatórios.",
+        "Produto e comprador são obrigatórios.",
         HttpStatus.BAD_REQUEST,
       );
     }
 
+    const product = await productRepository.findById(data.productId);
+    if (!product) {
+      throw new AppError("Produto não encontrado.", HttpStatus.NOT_FOUND);
+    }
+    if (product.sellerId === data.buyerId) {
+      throw new AppError(
+        "O vendedor não pode iniciar conversa com o próprio anúncio.",
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+
+    const secureData = {
+      productId: data.productId,
+      buyerId: data.buyerId,
+      sellerId: product.sellerId,
+    };
+
     const existingConversation =
-      await chatRepository.findConversationByProductAndUsers(data);
+      await chatRepository.findConversationByProductAndUsers(secureData);
     if (existingConversation) {
       return existingConversation;
     }
 
-    return chatRepository.createConversation(data);
+    return chatRepository.createConversation(secureData);
   },
 
   async sendMessage(data: CreateMessageDto) {
@@ -84,6 +103,23 @@ export const chatService = {
       );
     }
 
-    return chatRepository.createMessage(data);
+    const expectedReceiver =
+      data.senderId === conversation.buyerId
+        ? conversation.sellerId
+        : conversation.buyerId;
+    if (data.receiverId !== expectedReceiver) {
+      throw new AppError(
+        "Destinatário inválido para esta conversa.",
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+
+    await chatRepository.markConversationRead(data.conversationId, data.senderId);
+    await chatRepository.incrementUnread(data.conversationId, expectedReceiver);
+
+    return chatRepository.createMessage({
+      ...data,
+      productId: conversation.productId,
+    });
   },
 };

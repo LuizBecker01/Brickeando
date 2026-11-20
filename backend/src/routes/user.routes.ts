@@ -12,3 +12,7 @@ userRoutes.post("/users/google", userController.googleLogin);
 userRoutes.post("/auth/register", userController.register);
 userRoutes.post("/auth/login", userController.login);
 userRoutes.get("/users/me", authMiddleware, userController.profile);
+userRoutes.get("/users/search", authMiddleware, userController.search);
+userRoutes.get("/users/:id", authMiddleware, userController.publicProfile);
+userRoutes.post("/users/:id/rating", authMiddleware, userController.rate);
+userRoutes.put("/users/me", authMiddleware, userController.updateProfile);

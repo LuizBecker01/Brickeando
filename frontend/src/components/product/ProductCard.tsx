@@ -24,11 +24,16 @@ export function ProductCard({ product, onSelect }: ProductCardProps) {
       tabIndex={0}
       aria-label={`Abrir anúncio: ${product.title}`}
     >
-      <img
-        src={product.imageUrl ?? "https://placehold.co/600x400?text=Produto"}
-        alt={product.title}
-        className="product-card-image"
-      />
+      <div className="product-card-media">
+        <img
+          src={product.imageUrl ?? "https://placehold.co/600x400?text=Produto"}
+          alt={product.title}
+          className="product-card-image"
+        />
+        {product.status === "VENDIDO" ? (
+          <div className="product-sold-overlay">VENDIDO</div>
+        ) : null}
+      </div>
 
       <h3 className="product-card-title">{product.title}</h3>
     </article>

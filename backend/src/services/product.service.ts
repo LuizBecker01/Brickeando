@@ -132,6 +132,7 @@ export const productService = {
     latitude?: number;
     longitude?: number;
     radiusKm?: number;
+    search?: string;
   }) {
     return productRepository.findAll({
       status: normalizeStatus(filters?.status),
@@ -141,6 +142,7 @@ export const productService = {
       latitude: filters?.latitude,
       longitude: filters?.longitude,
       radiusKm: filters?.radiusKm,
+      search: filters?.search,
     });
   },
 

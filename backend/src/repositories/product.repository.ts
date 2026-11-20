@@ -34,6 +34,7 @@ export const productRepository = {
     latitude?: number;
     longitude?: number;
     radiusKm?: number;
+    search?: string;
   }) {
     const products = await prisma.product.findMany({
       where: {
@@ -50,6 +51,14 @@ export const productRepository = {
                 ...(filters.maxPrice !== undefined
                   ? { lte: filters.maxPrice }
                   : {}),
+              },
+            }
+          : {}),
+        ...(filters?.search
+          ? {
+              title: {
+                contains: filters.search,
+                mode: "insensitive",
               },
             }
           : {}),

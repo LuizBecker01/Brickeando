@@ -12,6 +12,9 @@ import type { Product } from "./types/product";
 import { mockProducts } from "./data/mockProducts";
 import { normalizeProduct } from "./utils/product";
 import "./styles.css";
+import { UserSearch } from "./components/profile/UserSearch";
+import { UserProfile } from "./components/profile/UserProfile";
+import { ConversationInbox } from "./components/chat/ConversationInbox";
 
 function App() {
   const { user, signIn, signOut } = useAuth();
@@ -25,13 +28,20 @@ function App() {
   const [authError, setAuthError] = useState<string | null>(null);
   const [showAccountMenu, setShowAccountMenu] = useState(false);
   const [showOnlyMine, setShowOnlyMine] = useState(false);
-  const [currentView, setCurrentView] = useState<"catalog" | "form" | "detail">(
-    "catalog",
-  );
+  const [currentView, setCurrentView] = useState<
+    | "catalog"
+    | "form"
+    | "detail"
+    | "users"
+    | "profile"
+    | "inbox"
+  >("catalog");
   const [categories, setCategories] = useState<
     Array<{ id: string; name: string }>
   >([]);
   const [filters, setFilters] = useState<ProductFilterValues>({ radiusKm: 25 });
+  const [selectedProfileId, setSelectedProfileId] = useState<string | null>(null);
+  const [unreadConversations, setUnreadConversations] = useState(0);
 
   useEffect(() => {
     const loadProducts = async () => {
@@ -71,7 +81,24 @@ function App() {
     filters.latitude,
     filters.longitude,
     filters.radiusKm,
+    filters.search,
   ]);
+
+  useEffect(() => {
+    if (!user) return;
+    const refreshUnread = () => {
+      api.getConversations(user.id).then((conversations) => {
+        setUnreadConversations(conversations.filter((conversation) =>
+          conversation.buyer.id === user.id
+            ? conversation.buyerUnread > 0
+            : conversation.sellerUnread > 0
+        ).length);
+      }).catch(() => undefined);
+    };
+    refreshUnread();
+    const interval = window.setInterval(refreshUnread, 15000);
+    return () => window.clearInterval(interval);
+  }, [user]);
 
   const handleLocalLogin = (nextSession: Parameters<typeof signIn>[0]) => {
     signIn(nextSession);
@@ -162,6 +189,27 @@ function App() {
               }}
             >
               Meus anúncios
+            </button>
+            <button
+              type="button"
+              className="nav-button"
+              onClick={() => {
+                setCurrentView("users");
+                window.scrollTo({ top: 0, behavior: "smooth" });
+              }}
+            >
+              Usuários
+            </button>
+            <button
+              type="button"
+              className="nav-button"
+              onClick={() => {
+                setCurrentView("inbox");
+                window.scrollTo({ top: 0, behavior: "smooth" });
+              }}
+            >
+              Conversas
+              {unreadConversations > 0 ? <span className="nav-unread-badge">{unreadConversations}</span> : null}
             </button>
             <div className="account-menu">
               <button
@@ -279,7 +327,41 @@ function App() {
               window.scrollTo({ top: 0, behavior: "smooth" });
             }}
             onDelete={handleDeleteProduct}
+            onViewSeller={(sellerId) => {
+              setSelectedProfileId(sellerId);
+              setCurrentView("profile");
+            }}
           />
+        </section>
+      ) : null}
+
+      {currentView === "users" ? (
+        <section className="section page-view">
+          <h2>Buscar usuários</h2>
+          <UserSearch onSelectUser={(id) => {
+            setSelectedProfileId(id);
+            setCurrentView("profile");
+          }} />
+        </section>
+      ) : null}
+
+      {currentView === "profile" && selectedProfileId ? (
+        <section className="section page-view">
+          <button type="button" className="back-button" onClick={() => setCurrentView("users")}>Voltar à busca</button>
+          <UserProfile
+            userId={selectedProfileId}
+            onSelectProduct={(id) => {
+              setSelectedProductId(id);
+              setCurrentView("detail");
+            }}
+          />
+        </section>
+      ) : null}
+
+      {currentView === "inbox" ? (
+        <section className="section page-view">
+          <h2>Conversas</h2>
+          <ConversationInbox />
         </section>
       ) : null}
     </main>

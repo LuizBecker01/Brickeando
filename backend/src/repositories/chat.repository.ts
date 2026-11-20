@@ -94,4 +94,34 @@ export const chatRepository = {
       },
     });
   },
+
+  async incrementUnread(conversationId: string, recipientId: string) {
+    const conversation = await prisma.conversation.findUnique({
+      where: { id: conversationId },
+    });
+    if (!conversation) return;
+    await prisma.conversation.update({
+      where: { id: conversationId },
+      data:
+        recipientId === conversation.buyerId
+          ? { buyerUnread: { increment: 1 } }
+          : { sellerUnread: { increment: 1 } },
+    });
+  },
+
+  async markConversationRead(conversationId: string, userId: string) {
+    const conversation = await prisma.conversation.findUnique({
+      where: { id: conversationId },
+    });
+    if (!conversation) return;
+    await prisma.conversation.update({
+      where: { id: conversationId },
+      data:
+        userId === conversation.buyerId
+          ? { buyerUnread: 0 }
+          : userId === conversation.sellerId
+          ? { sellerUnread: 0 }
+          : {},
+    });
+  },
 };

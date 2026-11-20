@@ -51,6 +51,23 @@ model User {
   sellerConversations Conversation[] @relation("SellerConversations")
   sentMessages       Message[]       @relation("SentMessages")
   receivedMessages   Message[]       @relation("ReceivedMessages")
+  ratingsReceived    UserRating[]    @relation("RatingsReceived")
+  ratingsGiven       UserRating[]    @relation("RatingsGiven")
+}
+
+model UserRating {
+  id        String   @id @default(uuid())
+  value     Int
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  ratedId   String
+  rated     User     @relation("RatingsReceived", fields: [ratedId], references: [id], onDelete: Cascade)
+
+  raterId   String
+  rater     User     @relation("RatingsGiven", fields: [raterId], references: [id], onDelete: Cascade)
+
+  @@unique([ratedId, raterId])
 }
 
 model Category {
@@ -109,6 +126,8 @@ model ProductImage {
 model Conversation {
   id        String             @id @default(uuid())
   status    ConversationStatus @default(OPEN)
+  buyerUnread  Int             @default(0)
+  sellerUnread Int             @default(0)
   createdAt DateTime           @default(now())
   updatedAt DateTime           @updatedAt
 

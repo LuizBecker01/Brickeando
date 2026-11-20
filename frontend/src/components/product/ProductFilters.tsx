@@ -132,6 +132,21 @@ export function ProductFilters({
       <div className="filters-topbar">
         <div className="filters-fields">
           <label className="form-field">
+            <span>Buscar anúncio</span>
+            <input
+              type="search"
+              placeholder="Nome do produto"
+              value={filters.search ?? ""}
+              onChange={(event) =>
+                onChange({
+                  ...filters,
+                  search: event.target.value || undefined,
+                })
+              }
+            />
+          </label>
+
+          <label className="form-field">
             <span>Categoria</span>
             <select
               value={filters.categoryId ?? ""}

@@ -1269,6 +1269,216 @@ select:focus-visible {
   font-weight: 700;
 }
 
+.profile-panel {
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--paper);
+}
+
+.profile-header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.profile-avatar {
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.profile-avatar-placeholder,
+.user-avatar-placeholder {
+  display: grid;
+  place-items: center;
+  background: #111;
+  color: #fff;
+  font-weight: 800;
+}
+
+.profile-rating {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.rating-control {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 18px 0;
+}
+
+.rating-control button {
+  border: 0;
+  background: transparent;
+  color: #bbb;
+  font-size: 1.6rem;
+  cursor: pointer;
+}
+
+.rating-control button.is-active,
+.rating-control button:hover {
+  color: #111;
+}
+
+.sold-history {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 10px;
+}
+
+.sold-history button {
+  display: grid;
+  grid-template-columns: 72px 1fr;
+  align-items: center;
+  gap: 10px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  text-align: left;
+  cursor: pointer;
+}
+
+.sold-history img {
+  width: 72px;
+  height: 72px;
+  border-radius: 6px;
+  object-fit: cover;
+}
+
+.sold-history span {
+  display: grid;
+}
+
+.user-search > input {
+  width: 100%;
+  margin-bottom: 12px;
+}
+
+.user-search-results {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 8px;
+}
+
+.user-search-results button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 58px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  cursor: pointer;
+}
+
+.user-search-results img,
+.user-avatar-placeholder {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+}
+
+.seller-profile-link {
+  border: 0;
+  background: transparent;
+  color: var(--brand);
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.detail-gallery {
+  position: relative;
+}
+
+.sold-overlay,
+.product-sold-overlay {
+  display: grid;
+  place-items: center;
+  background: #111;
+  color: #fff;
+  border: 3px solid #fff;
+  outline: 2px solid #111;
+  font-weight: 900;
+  letter-spacing: 3px;
+  filter: grayscale(1);
+}
+
+.sold-overlay {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  top: 50%;
+  width: 220px;
+  height: 70px;
+  transform: translate(-50%, -50%) rotate(-8deg);
+  font-size: 1.6rem;
+}
+
+.product-card-media {
+  position: relative;
+}
+
+.product-sold-overlay {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 150px;
+  height: 48px;
+  transform: translate(-50%, -50%) rotate(-8deg);
+}
+
+.inbox-layout {
+  display: grid;
+  grid-template-columns: 260px 1fr;
+  min-height: 420px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.conversation-list {
+  display: grid;
+  align-content: start;
+  border-right: 1px solid var(--line);
+}
+
+.conversation-list button {
+  display: grid;
+  gap: 3px;
+  padding: 12px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: #fff;
+  text-align: left;
+  cursor: pointer;
+}
+
+.conversation-list button.is-active {
+  background: var(--soft);
+}
+
+.conversation-list button span {
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.conversation-room {
+  padding: 16px;
+}
+
+.nav-unread-badge { display: inline-grid; place-items: center; min-width: 18px; height: 18px; margin-left: 5px; border-radius: 999px; background: #111; color: #fff; font-size: 0.72rem; }
+.conversation-unread { width: fit-content; margin-top: 4px; padding: 3px 7px; border-radius: 999px; background: #111; color: #fff; font-size: 0.72rem; }
+.profile-edit-form { display: grid; gap: 12px; max-width: 620px; margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--line); }
+.profile-edit-form label { display: grid; gap: 6px; }
+.profile-edit-form input, .profile-edit-form textarea { width: 100%; border: 1px solid var(--line); border-radius: 7px; padding: 10px; }
+.profile-edit-form textarea { min-height: 100px; resize: vertical; }
+
 @media (max-width: 980px) {
   .listing-editor {
     grid-template-columns: 1fr;
