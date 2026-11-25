@@ -1,4 +1,3 @@
-import { GoogleMap, MarkerF, useJsApiLoader } from "@react-google-maps/api";
 import { useEffect, useState } from "react";
 import { ChatWindow } from "../components/chat/ChatWindow";
 import type { Product } from "../types/product";
@@ -16,16 +15,12 @@ const formatStatus = (status: Product["status"]) => {
   return labels[status] ?? status;
 };
 
-const mapsApiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY as
-  | string
-  | undefined;
-
 interface ProductDetailPageProps {
   productId: string;
   currentUserId?: string;
   onEdit?: (product: Product) => void;
   onDelete?: (productId: string) => void;
-  onViewSeller?: (sellerId: string) => void;
+  // onViewSeller?: (sellerId: string) => void;
 }
 
 export function ProductDetailPage({
@@ -33,17 +28,12 @@ export function ProductDetailPage({
   currentUserId,
   onEdit,
   onDelete,
-  onViewSeller,
+  // onViewSeller,
 }: ProductDetailPageProps) {
   const [product, setProduct] = useState<Product | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
   const [isOwnerMenuOpen, setIsOwnerMenuOpen] = useState(false);
-  const { isLoaded: isMapsLoaded } = useJsApiLoader({
-    id: "brickeando-google-maps",
-    googleMapsApiKey: mapsApiKey ?? "",
-  });
-
   useEffect(() => {
     const loadProduct = async () => {
       try {
@@ -90,7 +80,9 @@ export function ProductDetailPage({
   const markAsSold = async () => {
     if (!product) return;
     try {
-      const updated = await api.updateProduct(product.id, { status: "VENDIDO" });
+      const updated = await api.updateProduct(product.id, {
+        status: "VENDIDO",
+      });
       setProduct(normalizeProduct(updated));
       setIsOwnerMenuOpen(false);
     } catch {
@@ -102,7 +94,9 @@ export function ProductDetailPage({
     <div>
       <div className="detail-layout">
         <div className="detail-gallery">
-          {product.status === "VENDIDO" ? <div className="sold-overlay">VENDIDO</div> : null}
+          {product.status === "VENDIDO" ? (
+            <div className="sold-overlay">VENDIDO</div>
+          ) : null}
           <img
             src={mainImage ?? "https://placehold.co/600x400?text=Produto"}
             alt={product.title}
@@ -142,6 +136,7 @@ export function ProductDetailPage({
           <p className="detail-description">{product.description}</p>
           <p>
             <strong>Vendedor:</strong>{" "}
+            {/* Temporariamente desativado para validação da área de perfis.
             <button
               type="button"
               className="seller-profile-link"
@@ -149,6 +144,8 @@ export function ProductDetailPage({
             >
               {product.seller.name}
             </button>
+            */}
+            {product.seller.name}
           </p>
           <div className="detail-location">
             <div className="detail-location-heading">
@@ -166,16 +163,6 @@ export function ProductDetailPage({
                 </a>
               ) : null}
             </div>
-            {isMapsLoaded && mapsApiKey && locationCoordinates ? (
-              <GoogleMap
-                mapContainerClassName="detail-location-map"
-                center={locationCoordinates}
-                zoom={13}
-                options={{ disableDefaultUI: true, zoomControl: true }}
-              >
-                <MarkerF position={locationCoordinates} />
-              </GoogleMap>
-            ) : null}
           </div>
           <p>
             <strong>Condição:</strong> {product.condition.replace("_", " ")}
@@ -220,6 +207,8 @@ export function ProductDetailPage({
               ) : null}
             </div>
           ) : (
+            <>
+              {/* Temporariamente desativado para validação da área de perfis.
             <button
               type="button"
               className="view-seller-button"
@@ -227,6 +216,8 @@ export function ProductDetailPage({
             >
               Ver perfil do vendedor
             </button>
+              */}
+            </>
           )}
         </aside>
       </div>

@@ -12,8 +12,9 @@ import type { Product } from "./types/product";
 import { mockProducts } from "./data/mockProducts";
 import { normalizeProduct } from "./utils/product";
 import "./styles.css";
-import { UserSearch } from "./components/profile/UserSearch";
-import { UserProfile } from "./components/profile/UserProfile";
+// Temporariamente desativado para validação com a equipe.
+// import { UserSearch } from "./components/profile/UserSearch";
+// import { UserProfile } from "./components/profile/UserProfile";
 import { ConversationInbox } from "./components/chat/ConversationInbox";
 
 function App() {
@@ -32,15 +33,16 @@ function App() {
     | "catalog"
     | "form"
     | "detail"
-    | "users"
-    | "profile"
+    // | "users"
+    // | "profile"
     | "inbox"
   >("catalog");
   const [categories, setCategories] = useState<
     Array<{ id: string; name: string }>
   >([]);
   const [filters, setFilters] = useState<ProductFilterValues>({ radiusKm: 25 });
-  const [selectedProfileId, setSelectedProfileId] = useState<string | null>(null);
+  // Temporariamente desativado junto com a busca e os perfis de usuário.
+  // const [selectedProfileId, setSelectedProfileId] = useState<string | null>(null);
   const [unreadConversations, setUnreadConversations] = useState(0);
 
   useEffect(() => {
@@ -87,13 +89,18 @@ function App() {
   useEffect(() => {
     if (!user) return;
     const refreshUnread = () => {
-      api.getConversations(user.id).then((conversations) => {
-        setUnreadConversations(conversations.filter((conversation) =>
-          conversation.buyer.id === user.id
-            ? conversation.buyerUnread > 0
-            : conversation.sellerUnread > 0
-        ).length);
-      }).catch(() => undefined);
+      api
+        .getConversations(user.id)
+        .then((conversations) => {
+          setUnreadConversations(
+            conversations.filter((conversation) =>
+              conversation.buyer.id === user.id
+                ? conversation.buyerUnread > 0
+                : conversation.sellerUnread > 0,
+            ).length,
+          );
+        })
+        .catch(() => undefined);
     };
     refreshUnread();
     const interval = window.setInterval(refreshUnread, 15000);
@@ -179,6 +186,7 @@ function App() {
             >
               Anunciar
             </button>
+            {/* Temporariamente desativado para validação com a equipe.
             <button
               type="button"
               className="nav-button"
@@ -200,6 +208,7 @@ function App() {
             >
               Usuários
             </button>
+            */}
             <button
               type="button"
               className="nav-button"
@@ -209,7 +218,9 @@ function App() {
               }}
             >
               Conversas
-              {unreadConversations > 0 ? <span className="nav-unread-badge">{unreadConversations}</span> : null}
+              {unreadConversations > 0 ? (
+                <span className="nav-unread-badge">{unreadConversations}</span>
+              ) : null}
             </button>
             <div className="account-menu">
               <button
@@ -327,14 +338,12 @@ function App() {
               window.scrollTo({ top: 0, behavior: "smooth" });
             }}
             onDelete={handleDeleteProduct}
-            onViewSeller={(sellerId) => {
-              setSelectedProfileId(sellerId);
-              setCurrentView("profile");
-            }}
+            // Temporariamente desativado junto com a área de perfis.
           />
         </section>
       ) : null}
 
+      {/* Temporariamente desativadas para validação com a equipe.
       {currentView === "users" ? (
         <section className="section page-view">
           <h2>Buscar usuários</h2>
@@ -357,6 +366,7 @@ function App() {
           />
         </section>
       ) : null}
+      */}
 
       {currentView === "inbox" ? (
         <section className="section page-view">

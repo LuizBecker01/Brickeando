@@ -11,6 +11,21 @@ import { normalizeProduct } from "../../utils/product";
 
 const mapCenter = { lat: -14.235, lng: -51.9253 };
 
+const getMunicipalityName = (
+  addressComponents: google.maps.GeocoderAddressComponent[] | undefined,
+  fallback?: string | null,
+) => {
+  const municipality =
+    addressComponents?.find((component) =>
+      component.types.includes("locality"),
+    ) ??
+    addressComponents?.find((component) =>
+      component.types.includes("administrative_area_level_2"),
+    );
+
+  return municipality?.long_name ?? fallback ?? undefined;
+};
+
 const getInitialForm = (product?: Product | null): ProductFormData => ({
   title: product?.title ?? "",
   description: product?.description ?? "",
@@ -137,8 +152,15 @@ export function ProductForm({
           { location: { lat: latitude, lng: longitude } },
           (results, status) => {
             if (status === "OK" && results?.[0]) {
-              const address = results[0].formatted_address;
-              setForm((current) => ({ ...current, locationName: address }));
+              const municipality = getMunicipalityName(
+                results.flatMap((result) => result.address_components),
+                results[0]?.formatted_address,
+              );
+              setForm((current) =>
+                current.latitude === latitude && current.longitude === longitude
+                  ? { ...current, locationName: municipality ?? "" }
+                  : current,
+              );
             }
           },
         );
@@ -313,6 +335,10 @@ export function ProductForm({
                 onLoad={(autocomplete) => {
                   autocompleteRef.current = autocomplete;
                 }}
+                options={{
+                  types: ["(cities)"],
+                  componentRestrictions: { country: "br" },
+                }}
                 onPlaceChanged={() => {
                   const place = autocompleteRef.current?.getPlace();
                   const position = place?.geometry?.location?.toJSON();
@@ -320,9 +346,12 @@ export function ProductForm({
                     setForm((current) => ({
                       ...current,
                       locationName:
-                        place?.formatted_address ??
+                        getMunicipalityName(
+                          place?.address_components,
+                          place?.formatted_address,
+                        ) ??
                         place?.name ??
-                        "Localização selecionada",
+                        "",
                       latitude: position.lat,
                       longitude: position.lng,
                     }));
@@ -367,10 +396,36 @@ export function ProductForm({
                   if (position) {
                     setForm((current) => ({
                       ...current,
-                      locationName: "Localização selecionada",
+                      locationName: "",
                       latitude: position.lat,
                       longitude: position.lng,
                     }));
+
+                    if (window.google?.maps) {
+                      const geocoder = new window.google.maps.Geocoder();
+                      geocoder.geocode(
+                        { location: position },
+                        (results, status) => {
+                          if (status === "OK" && results?.[0]) {
+                            const municipality = getMunicipalityName(
+                              results.flatMap(
+                                (result) => result.address_components,
+                              ),
+                              results[0]?.formatted_address,
+                            );
+                            setForm((current) =>
+                              current.latitude === position.lat &&
+                              current.longitude === position.lng
+                                ? {
+                                    ...current,
+                                    locationName: municipality ?? "",
+                                  }
+                                : current,
+                            );
+                          }
+                        },
+                      );
+                    }
                   }
                 }}
               >

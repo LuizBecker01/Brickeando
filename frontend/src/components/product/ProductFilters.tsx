@@ -35,6 +35,7 @@ export function ProductFilters({
   const [mapsError, setMapsError] = useState(false);
   const [isMapsLoaded, setIsMapsLoaded] = useState(false);
   const autocompleteRef = useRef<google.maps.places.Autocomplete | null>(null);
+  const hasAttemptedInitialLocationRef = useRef(false);
   const [draftLocation, setDraftLocation] = useState({
     locationName: filters.locationName ?? "",
     latitude: filters.latitude,
@@ -44,6 +45,10 @@ export function ProductFilters({
   const hasLocation =
     filters.latitude !== undefined && filters.longitude !== undefined;
   const openLocationModal = () => {
+    hasAttemptedInitialLocationRef.current = Boolean(
+      filters.locationName?.trim() ||
+      (filters.latitude !== undefined && filters.longitude !== undefined),
+    );
     setDraftLocation({
       locationName: filters.locationName ?? "",
       latitude: filters.latitude,
@@ -54,8 +59,13 @@ export function ProductFilters({
   };
 
   useEffect(() => {
+    if (!isMapOpen) {
+      hasAttemptedInitialLocationRef.current = false;
+      return;
+    }
+
     if (
-      !isMapOpen ||
+      hasAttemptedInitialLocationRef.current ||
       draftLocation.latitude !== undefined ||
       draftLocation.longitude !== undefined ||
       !navigator.geolocation
@@ -63,14 +73,25 @@ export function ProductFilters({
       return;
     }
 
+    hasAttemptedInitialLocationRef.current = true;
     navigator.geolocation.getCurrentPosition(
       ({ coords }) => {
-        setDraftLocation((current) => ({
-          ...current,
-          locationName: "Minha localização",
-          latitude: coords.latitude,
-          longitude: coords.longitude,
-        }));
+        setDraftLocation((current) => {
+          if (
+            current.locationName.trim() ||
+            current.latitude !== undefined ||
+            current.longitude !== undefined
+          ) {
+            return current;
+          }
+
+          return {
+            ...current,
+            locationName: "Minha localização",
+            latitude: coords.latitude,
+            longitude: coords.longitude,
+          };
+        });
       },
       () => undefined,
       { enableHighAccuracy: true, timeout: 10000, maximumAge: 300000 },
@@ -78,29 +99,52 @@ export function ProductFilters({
   }, [isMapOpen, draftLocation.latitude, draftLocation.longitude]);
 
   useEffect(() => {
+    const shouldResolveCity =
+      draftLocation.locationName === "Minha localização" ||
+      draftLocation.locationName === "Localização selecionada";
+
     if (
       !isMapsLoaded ||
       draftLocation.latitude === undefined ||
       draftLocation.longitude === undefined ||
-      draftLocation.locationName !== "Minha localização"
+      !shouldResolveCity
     ) {
       return;
     }
 
+    const latitude = draftLocation.latitude;
+    const longitude = draftLocation.longitude;
     const geocoder = new google.maps.Geocoder();
     geocoder.geocode(
       {
-        location: {
-          lat: draftLocation.latitude,
-          lng: draftLocation.longitude,
-        },
+        location: { lat: latitude, lng: longitude },
       },
       (results, status) => {
         if (status === "OK" && results?.[0]) {
-          setDraftLocation((current) => ({
-            ...current,
-            locationName: results[0].formatted_address,
-          }));
+          const addressComponents = results.flatMap(
+            (result) => result.address_components,
+          );
+          const city =
+            addressComponents.find((component) =>
+              component.types.includes("locality"),
+            ) ??
+            addressComponents.find((component) =>
+              component.types.includes("administrative_area_level_2"),
+            );
+
+          setDraftLocation((current) => {
+            if (
+              current.latitude !== latitude ||
+              current.longitude !== longitude
+            ) {
+              return current;
+            }
+
+            return {
+              ...current,
+              locationName: city?.long_name ?? results[0].formatted_address,
+            };
+          });
         }
       },
     );
@@ -127,103 +171,106 @@ export function ProductFilters({
     setIsMapOpen(false);
   };
 
+  const selectMapPoint = (latitude: number, longitude: number) => {
+    setDraftLocation((current) => ({
+      ...current,
+      locationName: "Localização selecionada",
+      latitude,
+      longitude,
+    }));
+  };
+
+  const locationField = (
+    <label className="location-search-field">
+      <span>Cidade ou município</span>
+      <input
+        value={draftLocation.locationName}
+        onChange={(event) =>
+          setDraftLocation((current) => ({
+            ...current,
+            locationName: event.target.value,
+            latitude: undefined,
+            longitude: undefined,
+          }))
+        }
+        placeholder="Ex.: Novo Hamburgo, RS"
+        autoComplete="off"
+      />
+    </label>
+  );
+
   return (
     <section className="filters-panel" aria-label="Filtros de produtos">
-      <div className="filters-topbar">
-        <div className="filters-fields">
-          <label className="form-field">
-            <span>Buscar anúncio</span>
-            <input
-              type="search"
-              placeholder="Nome do produto"
-              value={filters.search ?? ""}
-              onChange={(event) =>
-                onChange({
-                  ...filters,
-                  search: event.target.value || undefined,
-                })
-              }
-            />
-          </label>
+      <div className="filters-fields">
+        <label className="form-field filter-search">
+          <span>Buscar anúncio</span>
+          <input
+            type="search"
+            placeholder="Produto"
+            value={filters.search ?? ""}
+            onChange={(event) =>
+              onChange({
+                ...filters,
+                search: event.target.value || undefined,
+              })
+            }
+          />
+        </label>
 
-          <label className="form-field">
-            <span>Categoria</span>
-            <select
-              value={filters.categoryId ?? ""}
-              onChange={(event) =>
-                onChange({
-                  ...filters,
-                  categoryId: event.target.value || undefined,
-                })
-              }
-            >
-              <option value="">Todas as categorias</option>
-              {categories.map((category) => (
-                <option key={category.id} value={category.id}>
-                  {category.name}
-                </option>
-              ))}
-            </select>
-          </label>
+        <label className="form-field filter-category">
+          <span>Categoria</span>
+          <select
+            value={filters.categoryId ?? ""}
+            onChange={(event) =>
+              onChange({
+                ...filters,
+                categoryId: event.target.value || undefined,
+              })
+            }
+          >
+            <option value="">Todas</option>
+            {categories.map((category) => (
+              <option key={category.id} value={category.id}>
+                {category.name}
+              </option>
+            ))}
+          </select>
+        </label>
 
-          <label className="form-field">
-            <span>Preço mínimo</span>
-            <input
-              type="number"
-              min="0"
-              value={filters.minPrice ?? ""}
-              onChange={(event) =>
-                onChange({
-                  ...filters,
-                  minPrice: event.target.value
-                    ? Number(event.target.value)
-                    : undefined,
-                })
-              }
-            />
-          </label>
-
-          <label className="form-field">
-            <span>Preço máximo</span>
-            <input
-              type="number"
-              min="0"
-              value={filters.maxPrice ?? ""}
-              onChange={(event) =>
-                onChange({
-                  ...filters,
-                  maxPrice: event.target.value
-                    ? Number(event.target.value)
-                    : undefined,
-                })
-              }
-            />
-          </label>
-        </div>
-
-        <div className="location-filter">
+        <div className="location-filter filter-location">
           <button
             type="button"
-            className="map-toggle"
+            className={hasLocation ? "map-toggle is-selected" : "map-toggle"}
+            aria-label={
+              hasLocation
+                ? `Alterar localização: ${filters.locationName ?? "selecionada"}`
+                : "Escolher localização"
+            }
+            title={
+              hasLocation
+                ? `${filters.locationName ?? "Localização selecionada"} · ${filters.radiusKm ?? 25} km`
+                : "Escolher localização"
+            }
             aria-expanded={isMapOpen}
+            aria-pressed={hasLocation}
             onClick={openLocationModal}
           >
-            <span className="map-marker" aria-hidden="true">
-              +
-            </span>
-            {hasLocation
-              ? `${filters.locationName ?? "Localização selecionada"} · ${filters.radiusKm ?? 25} km`
-              : "Escolher localização"}
+            <span className="map-marker" aria-hidden="true" />
           </button>
-          {hasLocation ? (
-            <button
-              type="button"
-              className="clear-location"
-              onClick={clearLocation}
-            >
-              Remover
-            </button>
-          ) : null}
+        </div>
+
+        <div className="filters-actions">
+          <button
+            type="button"
+            className="clear-filter"
+            aria-label="Limpar filtros"
+            onClick={onClear}
+          >
+            <span className="clear-filter-full">Limpar filtros</span>
+            <span className="clear-filter-compact" aria-hidden="true">
+              Limpar
+            </span>
+          </button>
         </div>
       </div>
 
@@ -244,7 +291,7 @@ export function ProductFilters({
             <div className="location-modal-header">
               <div>
                 <h2 id="location-modal-title">Mudar localização</h2>
-                <p>Pesquise por cidade, bairro ou código postal.</p>
+                <p>Pesquise e selecione uma cidade ou município.</p>
               </div>
               <button
                 type="button"
@@ -256,26 +303,92 @@ export function ProductFilters({
               </button>
             </div>
 
-            {mapsApiKey ? (
-              <LoadScript
-                googleMapsApiKey={mapsApiKey}
-                libraries={["places"]}
-                loadingElement={
-                  <p className="map-help">Carregando mapa e busca...</p>
-                }
-                onLoad={() => {
-                  setMapsError(false);
-                  setIsMapsLoaded(true);
-                }}
-                onError={() => setMapsError(true)}
-              >
-                {mapsError ? (
-                  <p className="map-help">
-                    Não foi possível carregar o mapa. Verifique a chave do
-                    Google Maps.
-                  </p>
-                ) : null}
+            <div className="location-modal-map-area">
+              {mapsApiKey ? (
+                <LoadScript
+                  googleMapsApiKey={mapsApiKey}
+                  libraries={["places"]}
+                  loadingElement={
+                    <div className="map-loading-surface" role="status">
+                      Carregando mapa...
+                    </div>
+                  }
+                  onLoad={() => {
+                    setMapsError(false);
+                    setIsMapsLoaded(true);
+                  }}
+                  onError={() => setMapsError(true)}
+                >
+                  <GoogleMap
+                    mapContainerClassName="filter-map location-modal-map"
+                    center={
+                      draftLocation.latitude !== undefined &&
+                      draftLocation.longitude !== undefined
+                        ? {
+                            lat: draftLocation.latitude,
+                            lng: draftLocation.longitude,
+                          }
+                        : mapCenter
+                    }
+                    zoom={draftLocation.latitude !== undefined ? 10 : 3}
+                    onClick={(event) => {
+                      const position = event.latLng?.toJSON();
+                      if (position) selectMapPoint(position.lat, position.lng);
+                    }}
+                  >
+                    {draftLocation.latitude !== undefined &&
+                    draftLocation.longitude !== undefined ? (
+                      <>
+                        <MarkerF
+                          draggable
+                          position={{
+                            lat: draftLocation.latitude,
+                            lng: draftLocation.longitude,
+                          }}
+                          onDragEnd={(event) => {
+                            const position = event.latLng?.toJSON();
+                            if (position)
+                              selectMapPoint(position.lat, position.lng);
+                          }}
+                        />
+                        <CircleF
+                          center={{
+                            lat: draftLocation.latitude,
+                            lng: draftLocation.longitude,
+                          }}
+                          radius={draftLocation.radiusKm * 1000}
+                          options={{
+                            fillColor: "#176b68",
+                            fillOpacity: 0.15,
+                            strokeColor: "#176b68",
+                            strokeOpacity: 0.7,
+                            strokeWeight: 2,
+                          }}
+                        />
+                      </>
+                    ) : null}
+                  </GoogleMap>
+                </LoadScript>
+              ) : (
+                <p className="map-help">
+                  Configure `VITE_GOOGLE_MAPS_API_KEY` para ativar o mapa.
+                </p>
+              )}
+              {mapsError ? (
+                <p className="map-help">
+                  Não foi possível carregar o mapa. Verifique a chave do Google
+                  Maps.
+                </p>
+              ) : null}
+            </div>
+
+            <div className="location-modal-controls">
+              {isMapsLoaded ? (
                 <Autocomplete
+                  options={{
+                    types: ["(cities)"],
+                    componentRestrictions: { country: "br" },
+                  }}
                   onLoad={(autocomplete) => {
                     autocompleteRef.current = autocomplete;
                   }}
@@ -287,105 +400,50 @@ export function ProductFilters({
                       setDraftLocation((current) => ({
                         ...current,
                         locationName:
-                          place.formatted_address ??
                           place.name ??
-                          "Localização selecionada",
+                          place.formatted_address ??
+                          "Cidade selecionada",
                         latitude: position.lat,
                         longitude: position.lng,
                       }));
                     }
                   }}
                 >
-                  <label className="location-search-field">
-                    <span>Localização</span>
-                    <input
-                      value={draftLocation.locationName}
-                      onChange={(event) =>
-                        setDraftLocation((current) => ({
-                          ...current,
-                          locationName: event.target.value,
-                          latitude: undefined,
-                          longitude: undefined,
-                        }))
-                      }
-                      placeholder="Novo Hamburgo"
-                    />
-                  </label>
+                  {locationField}
                 </Autocomplete>
+              ) : (
+                locationField
+              )}
 
-                <label className="location-radius-field">
-                  <span>Raio</span>
-                  <select
-                    value={draftLocation.radiusKm}
-                    onChange={(event) =>
-                      setDraftLocation((current) => ({
-                        ...current,
-                        radiusKm: Number(event.target.value),
-                      }))
-                    }
-                  >
-                    {[5, 10, 25, 41, 50, 100].map((radius) => (
-                      <option key={radius} value={radius}>
-                        {radius} quilômetros
-                      </option>
-                    ))}
-                  </select>
-                </label>
-
-                <GoogleMap
-                  mapContainerClassName="filter-map location-modal-map"
-                  center={
-                    draftLocation.latitude !== undefined &&
-                    draftLocation.longitude !== undefined
-                      ? {
-                          lat: draftLocation.latitude,
-                          lng: draftLocation.longitude,
-                        }
-                      : mapCenter
+              <label className="location-radius-field">
+                <span>Raio</span>
+                <select
+                  value={draftLocation.radiusKm}
+                  onChange={(event) =>
+                    setDraftLocation((current) => ({
+                      ...current,
+                      radiusKm: Number(event.target.value),
+                    }))
                   }
-                  zoom={draftLocation.latitude !== undefined ? 10 : 3}
-                  onClick={(event) => {
-                    const position = event.latLng?.toJSON();
-                    if (position)
-                      setDraftLocation((current) => ({
-                        ...current,
-                        latitude: position.lat,
-                        longitude: position.lng,
-                      }));
-                  }}
                 >
-                  {draftLocation.latitude !== undefined &&
-                  draftLocation.longitude !== undefined ? (
-                    <>
-                      <MarkerF
-                        position={{
-                          lat: draftLocation.latitude,
-                          lng: draftLocation.longitude,
-                        }}
-                      />
-                      <CircleF
-                        center={{
-                          lat: draftLocation.latitude,
-                          lng: draftLocation.longitude,
-                        }}
-                        radius={draftLocation.radiusKm * 1000}
-                        options={{
-                          fillColor: "#176b68",
-                          fillOpacity: 0.15,
-                          strokeColor: "#176b68",
-                          strokeOpacity: 0.7,
-                          strokeWeight: 2,
-                        }}
-                      />
-                    </>
-                  ) : null}
-                </GoogleMap>
-              </LoadScript>
-            ) : (
-              <p className="map-help">
-                Configure `VITE_GOOGLE_MAPS_API_KEY` para ativar o mapa.
-              </p>
-            )}
+                  {[5, 10, 25, 41, 50, 100].map((radius) => (
+                    <option key={radius} value={radius}>
+                      {radius} quilômetros
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              {hasLocation ? (
+                <button
+                  type="button"
+                  className="clear-location location-clear-action"
+                  onClick={clearLocation}
+                >
+                  Remover localização
+                </button>
+              ) : null}
+            </div>
 
             <div className="location-modal-actions">
               <button
@@ -406,12 +464,6 @@ export function ProductFilters({
           </section>
         </div>
       ) : null}
-
-      <div className="filters-actions">
-        <button type="button" className="clear-filter" onClick={onClear}>
-          Limpar filtros
-        </button>
-      </div>
     </section>
   );
 }
