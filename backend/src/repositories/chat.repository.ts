@@ -51,7 +51,6 @@ export const chatRepository = {
     return prisma.conversation.findMany({
       where: {
         OR: [{ buyerId: userId }, { sellerId: userId }],
-        messages: { some: {} },
       },
       include: {
         product: true,
